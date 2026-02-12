@@ -12,6 +12,7 @@ from services.fipe_service import (
     FipeServiceError,
     TIPOS,
 )
+from services.pdf_service import gerar_pdf_consulta_fipe
 
 st.set_page_config(
     page_title="Consulta de preços - Tabela FIPE",
@@ -37,7 +38,8 @@ if not referencias:
     st.error("Não foi possível carregar as referências (meses) da Tabela FIPE. Tente mais tarde.")
     st.stop()
 
-# Primeira opção = mais recente (índice 0 na lista da API)
+# Apenas os 3 últimos meses (a API retorna do mais recente para o mais antigo)
+referencias = referencias[:3]
 opcoes_ref = [r["month"] for r in referencias]
 codigos_ref = [r["code"] for r in referencias]
 idx_ref = st.selectbox(
@@ -165,5 +167,20 @@ if st.button("**PESQUISAR**", type="primary", use_container_width=True):
             with st.expander("Ver todos os dados"):
                 for k, v in resultado.items():
                     st.write(f"**{k}:** {v}")
+            pdf_bytes = gerar_pdf_consulta_fipe(
+                resultado=resultado,
+                ref_label=ref_label,
+                tipo_veiculo=tipo,
+                nome_marca=nome_marca,
+                nome_modelo=nome_modelo,
+                nome_ano=nome_ano,
+            )
+            st.download_button(
+                label="📄 Baixar PDF da pesquisa",
+                data=pdf_bytes,
+                file_name="consulta_fipe.pdf",
+                mime="application/pdf",
+                type="primary",
+            )
         except FipeServiceError as e:
             st.error(str(e))
